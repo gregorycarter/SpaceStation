@@ -141,13 +141,14 @@ final class AccessibilityController: ObservableObject {
     }
 
     private func update(trusted: Bool) {
-        isTrusted = trusted
+        if isTrusted != trusted { isTrusted = trusted }
         if trusted, let requirement = identity?.requirement {
             defaults.set(requirement, forKey: Self.lastTrustedRequirementKey)
         }
-        hint = CodeSigning.accessibilityHint(
+        let newHint = CodeSigning.accessibilityHint(
             isTrusted: trusted, identity: identity,
             lastTrustedRequirement: defaults.string(forKey: Self.lastTrustedRequirementKey))
+        if hint != newHint { hint = newHint }
     }
 }
 

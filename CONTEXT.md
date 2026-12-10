@@ -84,9 +84,11 @@ SpaceStation/
   the hot corner. Layout, hit-testing and placement are pure functions in `SwitcherLayout.swift`.
   `AppDelegate` owns the controller and supplies its dependencies at construction, prewarming it
   and registering its triggers during startup.
-- **Hot corner:** `HotCornerMonitor` samples `NSEvent.mouseLocation` every 20 ms (no permission, and
-  it works for a pointer resting in a corner, which sends no events). `HotCornerTrigger` is a pure
-  dwell/re-arm state machine; the user's delay (Instant to Long) is its dwell.
+- **Hot corner:** `HotCornerMonitor` uses a permission-free global `.mouseMoved` monitor, cached
+  screen frames, sleep/wake suspension, and adaptive polling (20 ms only near the corner; 250 ms
+  fallback when far away) so it stays idle when unused while still catching a pointer pinned in a
+  corner. `HotCornerTrigger` is a pure dwell/re-arm state machine; the user's delay (Instant to
+  Long) is its dwell.
 - **Settings:** an `NSTabViewController` (toolbar style) hosting SwiftUI grouped forms. It is built
   directly because the SwiftUI Settings scene is unreliable for an app with no Dock icon.
 - **Permissions:** Accessibility only. `AccessibilityController` owns permission checks and recovery;
@@ -203,14 +205,24 @@ certificate (see CONTRIBUTING.md) to avoid it entirely
 **Handling:** Those Spaces (and all beyond 9) are reached by stepping with the "Move left/right a space"
 shortcuts, which is slower. If those are off too, the Space can't be switched to and Settings says so.
 
-### 4. macOS ignores "Switch to Desktop N"
-**Issue:** Sometimes the Dock stops honouring some or all of the enabled shortcuts (Ctrl+3 does nothing though
-`com.apple.symbolichotkeys` is correct). Reported in Apple Community threads since Ventura and widely on macOS 27;
-Apple has not acknowledged it. `killall Dock` fixes it until it recurs.
-**Handling:** `SpaceTracker` confirms each direct switch (`SpaceSwitchExecutor.postAndConfirm`, 0.8 s). If the
-Space didn't change it steps with the arrow shortcuts instead and records the desktop in `staleShortcutDesktops`.
-Settings → General shows a "Restart Dock" button, and the opt-in "Restart the Dock automatically" preference
-does it by itself (at most once per 5 minutes, `DockRestartPolicy`).
+### 4. macOS ignores "Switch to Desktop N" (or arrow shortcuts after sleep/restart)
+**Issue:** Sometimes the Dock or WindowServer stops honouring some or all of the enabled Space
+shortcuts after sleep/wake, display changes, or restart (Ctrl+2 does nothing though
+`com.apple.symbolichotkeys` is correct). Reported in Apple Community threads since Ventura and
+widely on macOS 27; Apple has not acknowledged it.
+**Handling:**
+- On launch, wake from sleep (`NSWorkspace.didWakeNotification` / `screensDidWakeNotification`),
+  unlock, and display changes, `SpaceTracker` compares `com.apple.symbolichotkeys` against
+  WindowServer's live table (`CGSIsSymbolicHotKeyEnabled`) and silently reloads drifted shortcuts
+  via `activateSettings -u` (no Dock restart, no flicker).
+- During a switch, `SpaceTracker` confirms each direct switch (`SpaceSwitchExecutor.postAndConfirm`,
+  0.8 s). If ignored, it tries `activateSettings -u` if live-drifted; otherwise, if the opt-in
+  "Restart the Dock automatically" preference is enabled (at most once per 5 minutes while awake,
+  reset on sleep/wake), `ShortcutRecovery` restarts the Dock, waits for the new Dock PID to come up
+  and settle, clears `staleShortcutDesktops`, and automatically completes the pending switch. When
+  automatic restart is off (or in cooldown), it records the desktop in `staleShortcutDesktops` and
+  steps with the arrow shortcuts while the Dock is still alive, surfacing a "Restart Dock" button
+  in Settings → General. The same recovery also triggers if stepping itself stalls with zero movement.
 
 ### 5. Fullscreen Apps
 **Issue:** Fullscreen apps create their own Spaces

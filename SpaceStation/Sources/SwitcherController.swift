@@ -231,21 +231,30 @@ final class SwitcherController {
         }
     }
 
-    func dismiss() {
-        guard let panel, panel.isVisible, !isDismissing else { return }
+    func dismiss(animated: Bool = true, completion: (() -> Void)? = nil) {
+        guard let panel, panel.isVisible, !isDismissing else {
+            completion?()
+            return
+        }
         isDismissing = true
         pendingPointerClose?.cancel()
+        let finish: @MainActor () -> Void = { [weak self] in
+            panel.orderOut(nil)
+            panel.alphaValue = 1
+            // Hand focus back to whichever app was frontmost.
+            NSApp.hide(nil)
+            self?.isDismissing = false
+            completion?()
+        }
+        guard animated else {
+            finish()
+            return
+        }
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.1
             panel.animator().alphaValue = 0
-        }, completionHandler: { [weak self] in
-            Task { @MainActor in
-                panel.orderOut(nil)
-                panel.alphaValue = 1
-                // Hand focus back to whichever app was frontmost.
-                NSApp.hide(nil)
-                self?.isDismissing = false
-            }
+        }, completionHandler: {
+            Task { @MainActor in finish() }
         })
     }
 
@@ -377,11 +386,13 @@ final class SwitcherController {
 
     private func pick(_ space: SpaceInfo) {
         let spaceTracker = self.spaceTracker
-        dismiss()
-        // The shortcut is a system-wide key press, so send it as the panel fades.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
-            let outcome = spaceTracker.switchTo(space)
-            self?.handleOutcome(outcome)
+        // Order out and return focus before posting the system shortcut so NSApp.hide(nil)
+        // never fires mid-transition and SpaceStation isn't still holding key focus.
+        dismiss(animated: false) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+                let outcome = spaceTracker.switchTo(space)
+                self?.handleOutcome(outcome)
+            }
         }
     }
 }

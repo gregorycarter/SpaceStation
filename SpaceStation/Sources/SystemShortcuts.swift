@@ -148,7 +148,39 @@ enum SystemShortcuts {
     static func current() -> [String: Any]? {
         UserDefaults.standard.persistentDomain(forName: "com.apple.symbolichotkeys")
     }
+
+    /// Queries WindowServer's live in-memory SymbolicHotKey table (read-only).
+    /// Unlike `current()`, which reads the plist on disk, this detects shortcuts that
+    /// WindowServer has dropped or disabled after sleep, wake, or display changes.
+    static func isLiveSymbolicHotKeyEnabled(_ id: Int) -> Bool {
+        CGSIsSymbolicHotKeyEnabled(Int32(id))
+    }
+
+    /// Desktops (1-based, up to 9) enabled in `com.apple.symbolichotkeys` whose live
+    /// WindowServer hotkey is currently disabled.
+    static func driftedDesktopShortcuts(spaceCount: Int,
+                                        in hotkeys: [String: Any]?,
+                                        isLiveEnabled: (Int) -> Bool = Self.isLiveSymbolicHotKeyEnabled) -> [Int] {
+        guard spaceCount >= 1 else { return [] }
+        return (1...min(spaceCount, 9)).filter { n in
+            switchToDesktop(n, in: hotkeys) != nil && !isLiveEnabled(ID.switchToDesktop(n))
+        }
+    }
+
+    /// True if "Move left a space" or "Move right a space" is enabled in preferences
+    /// but disabled in WindowServer's live table.
+    static func hasDriftedMoveShortcuts(in hotkeys: [String: Any]?,
+                                        isLiveEnabled: (Int) -> Bool = Self.isLiveSymbolicHotKeyEnabled) -> Bool {
+        let pairs: [(Int, KeyBinding?)] = [
+            (ID.moveLeftASpace, moveLeftASpace(in: hotkeys)),
+            (ID.moveRightASpace, moveRightASpace(in: hotkeys)),
+        ]
+        return pairs.contains { id, binding in binding != nil && !isLiveEnabled(id) }
+    }
 }
+
+@_silgen_name("CGSIsSymbolicHotKeyEnabled")
+private func CGSIsSymbolicHotKeyEnabled(_ hotKey: Int32) -> Bool
 
 /// What a macOS Hot Corner (System Settings > Desktop & Dock) is set to do.
 enum DockCornerAction: Int {

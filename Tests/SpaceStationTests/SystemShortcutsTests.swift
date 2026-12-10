@@ -79,6 +79,33 @@ final class SystemShortcutsTests: XCTestCase {
         XCTAssertNil(SystemShortcuts.switchToDesktop(0, in: hotkeys))
         XCTAssertNil(SystemShortcuts.switchToDesktop(10, in: hotkeys))
     }
+
+    func testDriftedDesktopShortcutsFlagsOnlyEnabledPrefsDisabledLive() {
+        let hotkeys = domain([
+            118: (1, [65535, 18, 262144]),
+            119: (1, [65535, 19, 262144]),
+            120: (0, [65535, 20, 262144]),
+            121: (1, [65535, 21, 262144]),
+        ])
+        // Live WindowServer reports Desktop 1 and 4 enabled, Desktop 2 and 3 disabled.
+        let drifted = SystemShortcuts.driftedDesktopShortcuts(spaceCount: 5, in: hotkeys) { id in
+            id == 118 || id == 121
+        }
+        XCTAssertEqual(drifted, [2], "Desktop 3 is disabled in prefs and Desktop 5 is absent, so only Desktop 2 drifted")
+    }
+
+    func testDriftedMoveShortcutsDetectsDisabledLiveArrows() {
+        // Default arrows (79, 81) are enabled when absent from plist.
+        XCTAssertFalse(SystemShortcuts.hasDriftedMoveShortcuts(in: nil) { _ in true })
+        XCTAssertTrue(SystemShortcuts.hasDriftedMoveShortcuts(in: nil) { $0 == 79 })
+
+        // Explicitly disabled in prefs -> not drifted even if disabled live.
+        let disabledBoth = domain([
+            79: (0, [65535, 123, 8650752]),
+            81: (0, [65535, 124, 8650752]),
+        ])
+        XCTAssertFalse(SystemShortcuts.hasDriftedMoveShortcuts(in: disabledBoth) { _ in false })
+    }
 }
 
 final class DockHotCornersTests: XCTestCase {

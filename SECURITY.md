@@ -14,9 +14,9 @@ rather than opening a public issue.
 
 ## What the app does
 
-- Reads the list of Spaces and the current Space using private WindowServer
-  functions (`CGSMainConnectionID`, `CGSCopyManagedDisplaySpaces`). These are
-  read-only queries.
+- Reads the list of Spaces, the current Space, and whether WindowServer's live copy of a
+  system shortcut is enabled using private WindowServer functions (`CGSMainConnectionID`,
+  `CGSCopyManagedDisplaySpaces`, `CGSIsSymbolicHotKeyEnabled`). These are read-only queries.
 - Reads the "Switch to Desktop N" shortcut settings from the system's
   `com.apple.symbolichotkeys` preferences (read-only).
 - Stores the names you choose in `UserDefaults`
@@ -28,10 +28,10 @@ rather than opening a public issue.
   public Carbon `RegisterEventHotKey` API to show the Space switcher. This only fires
   when that exact combination is pressed and needs no extra permission; it does not
   observe other keystrokes.
-- Optionally (off by default) opens the switcher from a screen corner by sampling the pointer
-  position with `NSEvent.mouseLocation` a few dozen times a second while a corner is selected. This
-  needs no permission; the app only compares the position to the corner and does not record or
-  store it.
+- Optionally (off by default) opens the switcher from a screen corner using a global
+  mouse-moved monitor and `NSEvent.mouseLocation` (only polling at 20 ms while the pointer is near
+  the corner, pausing on sleep). This needs no permission; the app only compares the position to
+  the corner and does not record or store it.
 - Switches Spaces by posting macOS's own "Switch to Desktop N" shortcut, or, for Spaces without
   one, by stepping with its "Move left/right a space" shortcuts. It only ever posts a shortcut that
   macOS currently has enabled, so a keystroke can't land in the frontmost app.
@@ -77,18 +77,23 @@ install only builds you trust (build from source, or use a notarized release).
 
 ## Subprocess use
 
-The "Permission not detected? Reset & try again" button runs
-`/usr/bin/tccutil reset Accessibility <this app's bundle id>`. The arguments
-are fixed (no user input is interpolated). This resets only SpaceStation's own
-Accessibility entry and exists mainly to recover from permission mismatches
-after rebuilding unsigned development builds.
+SpaceStation runs three fixed Apple system utilities with no user-controlled input:
+
+1. `/usr/bin/tccutil reset Accessibility <this app's bundle id>` — run by the "Reset & Try Again"
+   button (or once after a signature change) to clear only SpaceStation's own stale Accessibility entry.
+2. `/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u`
+   — run when WindowServer's live SymbolicHotKey table has drifted from `com.apple.symbolichotkeys`
+   (e.g. after sleep/wake or display changes) to reload macOS's own shortcuts without restarting the Dock.
+3. `/usr/bin/killall Dock` — run when the user clicks "Restart Dock" in Settings → General, or when
+   the opt-in "Restart the Dock automatically if macOS ignores a shortcut" setting is enabled and
+   macOS ignores a Space shortcut.
 
 ## Private APIs
 
-The two CGS functions above are undocumented and may change in a macOS update.
+The three CGS functions above are undocumented and may change in a macOS update.
 That affects functionality (the app falls back to showing a single "Desktop 1"
-placeholder), not security. They are not available to App Store apps, so the
-app cannot be distributed through the Mac App Store.
+placeholder, or skips live hotkey drift detection), not security. They are not
+available to App Store apps, so the app cannot be distributed through the Mac App Store.
 
 ## Data
 
@@ -110,6 +115,6 @@ quarantine attribute (`xattr -cr`) from downloads of unknown origin.
 grep -rnE "URLSession|Network|socket" SpaceStation/Sources/          # only UpdateChecker.swift
 grep -rn "api.github.com" SpaceStation/Sources/                       # the one endpoint it contacts
 grep -rnE "FileManager|NSOpenPanel|NSSavePanel" SpaceStation/Sources/ # none
-grep -rnE "Process\(|NSTask|/bin/" SpaceStation/Sources/              # tccutil only
+grep -rnE "Process\(|NSTask|/bin/" SpaceStation/Sources/              # tccutil, activateSettings, killall Dock only
 grep -rnE "dlopen|performSelector|NSAppleScript" SpaceStation/Sources/ # none
 ```

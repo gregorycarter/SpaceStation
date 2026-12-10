@@ -16,6 +16,7 @@ extension KeyBinding {
 
 /// Registers a single system-wide hotkey using the public Carbon API.
 /// This needs no Accessibility or Input Monitoring permission.
+@MainActor
 final class GlobalHotKey {
     private var hotKeyRef: EventHotKeyRef?
     private var handlerRef: EventHandlerRef?

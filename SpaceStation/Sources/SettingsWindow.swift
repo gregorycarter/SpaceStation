@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 
 enum SettingsTab: Int, CaseIterable {
     case general, switcher, spaces, about
@@ -47,6 +48,7 @@ final class SettingsWindowController: NSObject {
     private var window: NSWindow?
     private var tabController: SettingsTabViewController?
     private var model: SettingsModel?
+    private var subscriptions = Set<AnyCancellable>()
 
     private override init() { super.init() }
 
@@ -99,6 +101,18 @@ final class SettingsWindowController: NSObject {
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         self.window = window
+
+        let resizeIfVisible: () -> Void = { [weak self] in
+            DispatchQueue.main.async {
+                guard let self, let window = self.window, window.isVisible,
+                      let tabController = self.tabController,
+                      let tab = SettingsTab(rawValue: tabController.selectedTabViewItemIndex) else { return }
+                self.resizeWindow(for: tab, animated: true)
+            }
+        }
+        spaceTracker.$staleShortcutDesktops.dropFirst().sink { _ in resizeIfVisible() }.store(in: &subscriptions)
+        spaceTracker.$hasAccessibilityPermission.dropFirst().sink { _ in resizeIfVisible() }.store(in: &subscriptions)
+        spaceTracker.$spaces.dropFirst().sink { _ in resizeIfVisible() }.store(in: &subscriptions)
     }
 
     // MARK: - Sizing

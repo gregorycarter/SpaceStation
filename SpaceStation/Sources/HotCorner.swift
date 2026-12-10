@@ -92,7 +92,7 @@ struct HotCornerTrigger {
     static let defaultDwell: TimeInterval = 0.015
 
     private var enteredAt: TimeInterval?
-    private var armed = true
+    private(set) var isArmed = true
 
     init(corner: HotCorner, dwell: TimeInterval = HotCornerTrigger.defaultDwell, rearmDistance: CGFloat = 40) {
         self.corner = corner
@@ -103,11 +103,11 @@ struct HotCornerTrigger {
     /// Feed the current pointer position; returns true when the corner should fire.
     mutating func sample(point: CGPoint, screens: [CGRect], at time: TimeInterval) -> Bool {
         if corner.contains(point, screens: screens) {
-            guard armed else { return false }
+            guard isArmed else { return false }
             let entered = enteredAt ?? time
             enteredAt = entered
             if time - entered >= dwell {
-                armed = false
+                isArmed = false
                 enteredAt = nil
                 return true
             }
@@ -115,8 +115,8 @@ struct HotCornerTrigger {
         }
 
         enteredAt = nil
-        if !armed, !corner.isNear(point, distance: rearmDistance, screens: screens) {
-            armed = true
+        if !isArmed, !corner.isNear(point, distance: rearmDistance, screens: screens) {
+            isArmed = true
         }
         return false
     }
@@ -124,36 +124,105 @@ struct HotCornerTrigger {
 
 /// Polls the pointer position and calls `onTrigger` when it rests in the chosen corner.
 ///
-/// Sampling `NSEvent.mouseLocation` needs no permission at all and works whether or not
-/// mouse-moved events are delivered (a global event monitor can miss them, and a pointer pinned
-/// in a corner generates none at rest). It runs only while a corner is selected.
+/// Uses permission-free global mouse-moved notifications and cached screen frames to stay idle
+/// when the pointer is far from the corner or the Mac is asleep, switching to a 20 ms dwell
+/// timer only while the pointer is near the corner (so a pointer pinned at rest still fires
+/// accurately). A low-frequency 250 ms fallback timer ensures missed mouse-moved events never
+/// leave the corner unresponsive.
 @MainActor
 final class HotCornerMonitor {
     private var trigger: HotCornerTrigger
     private let onTrigger: () -> Void
+    private var screenFrames: [CGRect]
     private var timer: Timer?
+    private var isFastPolling = false
+    private var isSuspended = false
+    private var mouseMonitor: Any?
+    private var appObservers: [NSObjectProtocol] = []
+    private var workspaceObservers: [NSObjectProtocol] = []
 
-    private static let interval: TimeInterval = 0.02
+    private static let fastInterval: TimeInterval = 0.02
+    private static let idleInterval: TimeInterval = 0.25
+    private static let proximityDistance: CGFloat = 80
 
     init(corner: HotCorner, dwell: TimeInterval = HotCornerTrigger.defaultDwell, onTrigger: @escaping () -> Void) {
         self.trigger = HotCornerTrigger(corner: corner, dwell: dwell)
         self.onTrigger = onTrigger
-        let timer = Timer(timeInterval: Self.interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
+        self.screenFrames = NSScreen.screens.map(\.frame)
+
+        mouseMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
+        ) { [weak self] _ in
+            Task { @MainActor in self?.tick() }
         }
-        timer.tolerance = 0.005
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+
+        appObservers.append(NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.refreshScreens() }
+        })
+
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
+            workspaceObservers.append(workspaceCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.suspend() }
+            })
+        }
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+            workspaceObservers.append(workspaceCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.resume() }
+            })
+        }
+
+        scheduleTimer(fast: false)
     }
 
     deinit {
         timer?.invalidate()
+        if let mouseMonitor { NSEvent.removeMonitor(mouseMonitor) }
+        for observer in appObservers { NotificationCenter.default.removeObserver(observer) }
+        for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+    }
+
+    private func refreshScreens() {
+        screenFrames = NSScreen.screens.map(\.frame)
+    }
+
+    private func suspend() {
+        isSuspended = true
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func resume() {
+        isSuspended = false
+        refreshScreens()
+        scheduleTimer(fast: false)
+    }
+
+    private func scheduleTimer(fast: Bool) {
+        guard !isSuspended else { return }
+        if timer != nil, isFastPolling == fast { return }
+        timer?.invalidate()
+        isFastPolling = fast
+        let interval = fast ? Self.fastInterval : Self.idleInterval
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        timer.tolerance = fast ? 0.005 : 0.1
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
     private func tick() {
-        let fired = trigger.sample(point: NSEvent.mouseLocation,
-                                   screens: NSScreen.screens.map(\.frame),
-                                   at: ProcessInfo.processInfo.systemUptime)
+        guard !isSuspended else { return }
+        let point = NSEvent.mouseLocation
+        let fired = trigger.sample(point: point, screens: screenFrames, at: ProcessInfo.processInfo.systemUptime)
+        let shouldPollFast = !trigger.isArmed
+            || trigger.corner.isNear(point, distance: Self.proximityDistance, screens: screenFrames)
+        scheduleTimer(fast: shouldPollFast)
         if fired { onTrigger() }
     }
 }
