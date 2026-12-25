@@ -69,6 +69,8 @@ if [[ "$MODE" == "signed" ]]; then
     "CODE_SIGN_IDENTITY=$DEVELOPER_ID_APPLICATION"
     "DEVELOPMENT_TEAM=$TEAM_ID"
     "OTHER_CODE_SIGN_FLAGS=--timestamp"
+    # Otherwise Xcode adds the get-task-allow debug entitlement, which notarization rejects.
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
   )
 else
   SIGN_ARGS=(CODE_SIGNING_ALLOWED=NO)

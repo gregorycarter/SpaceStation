@@ -75,12 +75,9 @@ If you only want a number or a coloured badge for the current Space, one of the 
 Download the latest `.dmg` from the [Releases](../../releases) page, drag
 SpaceStation to Applications and launch it. It runs in the menu bar only (no Dock icon).
 
-> **The current release is not yet signed or notarized by Apple.** macOS will refuse to open it the first time.
-> After dragging it to Applications, open it once (it will be blocked), then go to **System Settings → Privacy & Security**,
-> scroll to the message about SpaceStation and click **Open Anyway**. You only need to do this once per download.
-> Until it is signed, macOS also forgets the Accessibility permission after each update, so you will need to
-> allow it again (SpaceStation will say so). Prefer to check for yourself? The source is here and you can
-> [build it](#build-from-source), and each release lists a SHA-256 checksum for the `.dmg`.
+Releases are signed and notarized by Apple, so SpaceStation opens normally, and from 1.0.5 onwards the
+Accessibility permission carries over between updates. If you are updating from 1.0.4 or earlier, you may need
+to allow Accessibility one last time. Each release also lists a SHA-256 checksum for the `.dmg`.
 
 ### Setup
 
