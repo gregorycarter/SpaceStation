@@ -55,20 +55,20 @@ final class MissingShortcutTests: XCTestCase {
 
     func testSevenDesktopsWithSixShortcutsReportsDesktopSeven() {
         // The real-world case: Desktops 1-6 enabled, 7 exists but its shortcut was never turned on.
-        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(spaceCount: 7, in: hotkeys(enabled: [1, 2, 3, 4, 5, 6])), [7])
+        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(desktops: Array(1...7), in: hotkeys(enabled: [1, 2, 3, 4, 5, 6])), [7])
     }
 
     func testOnlyDesktopsThatExistAreRequired() {
-        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(spaceCount: 3, in: hotkeys(enabled: [1, 2, 3])), [])
-        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(spaceCount: 3, in: hotkeys(enabled: [1, 2])), [3])
+        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(desktops: Array(1...3), in: hotkeys(enabled: [1, 2, 3])), [])
+        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(desktops: Array(1...3), in: hotkeys(enabled: [1, 2])), [3])
     }
 
     func testRequirementIsCappedAtNine() {
-        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(spaceCount: 12, in: hotkeys(enabled: Array(1...6))), [7, 8, 9])
-        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(spaceCount: 12, in: hotkeys(enabled: Array(1...9))), [])
+        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(desktops: Array(1...12), in: hotkeys(enabled: Array(1...6))), [7, 8, 9])
+        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(desktops: Array(1...12), in: hotkeys(enabled: Array(1...9))), [])
     }
 
     func testMissingDomainMeansAllMissing() {
-        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(spaceCount: 2, in: nil), [1, 2])
+        XCTAssertEqual(SystemShortcuts.missingDesktopShortcuts(desktops: Array(1...2), in: nil), [1, 2])
     }
 }

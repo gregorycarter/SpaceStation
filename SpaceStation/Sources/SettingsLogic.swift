@@ -2,7 +2,7 @@ import Foundation
 import CoreGraphics
 
 /// What the General tab says about macOS's shortcuts, computed from the `com.apple.symbolichotkeys`
-/// preferences and the number of Spaces. Pure so it can be tested.
+/// preferences and macOS's numbers for the desktops. Pure so it can be tested.
 struct ShortcutSummary: Equatable {
     /// Desktops (1-9) that exist and have no enabled "Switch to Desktop N" shortcut.
     let missingDesktops: [Int]
@@ -22,12 +22,11 @@ struct ShortcutSummary: Equatable {
     /// Some Space has no direct shortcut and stepping is turned off, so it can't be switched to.
     var hasUnreachableSpaces: Bool { !canStep && (!missingDesktops.isEmpty || hasSpacesBeyondNine) }
 
-    static func make(spaceCount: Int, hotkeys: [String: Any]?) -> ShortcutSummary {
-        let reachable = max(0, min(spaceCount, 9))
+    static func make(desktops: [Int], hotkeys: [String: Any]?) -> ShortcutSummary {
         var enabled: [Int] = []
         var missing: [Int] = []
         var bindings: [Int: KeyBinding] = [:]
-        for n in 1...max(reachable, 1) where n <= reachable {
+        for n in desktops where (1...9).contains(n) {
             if let binding = SystemShortcuts.switchToDesktop(n, in: hotkeys) {
                 enabled.append(n)
                 bindings[n] = binding
@@ -38,7 +37,7 @@ struct ShortcutSummary: Equatable {
         return ShortcutSummary(
             missingDesktops: missing,
             enabledDesktops: enabled,
-            hasSpacesBeyondNine: spaceCount > 9,
+            hasSpacesBeyondNine: desktops.contains { $0 > 9 },
             missionControl: SystemShortcuts.missionControl(in: hotkeys),
             moveLeft: SystemShortcuts.moveLeftASpace(in: hotkeys),
             moveRight: SystemShortcuts.moveRightASpace(in: hotkeys),

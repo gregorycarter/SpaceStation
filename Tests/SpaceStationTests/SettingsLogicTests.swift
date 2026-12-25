@@ -14,7 +14,7 @@ final class ShortcutSummaryTests: XCTestCase {
     }
 
     func testThisMacsSituationSevenSpacesWithSixShortcuts() {
-        let summary = ShortcutSummary.make(spaceCount: 7, hotkeys: domain(enabled: [1, 2, 3, 4, 5, 6]))
+        let summary = ShortcutSummary.make(desktops: Array(1...7), hotkeys: domain(enabled: [1, 2, 3, 4, 5, 6]))
         XCTAssertEqual(summary.missingDesktops, [7])
         XCTAssertEqual(summary.enabledDesktops, [1, 2, 3, 4, 5, 6])
         XCTAssertFalse(summary.hasSpacesBeyondNine)
@@ -25,33 +25,33 @@ final class ShortcutSummaryTests: XCTestCase {
     }
 
     func testOnlySpacesThatExistAreCounted() {
-        let summary = ShortcutSummary.make(spaceCount: 3, hotkeys: domain(enabled: [1, 2, 3]))
+        let summary = ShortcutSummary.make(desktops: Array(1...3), hotkeys: domain(enabled: [1, 2, 3]))
         XCTAssertTrue(summary.missingDesktops.isEmpty)
         XCTAssertEqual(summary.switchRowValue, "⌃1 – ⌃3")
     }
 
     func testSpacesBeyondNineNeedStepping() {
-        let summary = ShortcutSummary.make(spaceCount: 12, hotkeys: domain(enabled: Array(1...9)))
+        let summary = ShortcutSummary.make(desktops: Array(1...12), hotkeys: domain(enabled: Array(1...9)))
         XCTAssertTrue(summary.hasSpacesBeyondNine)
         XCTAssertTrue(summary.missingDesktops.isEmpty)
     }
 
     func testSteppingDisabledMakesMissingSpacesUnreachable() {
         let hotkeys = domain(enabled: [1, 2], extra: [79: (0, [65535, 123, 8650752]), 81: (1, [65535, 124, 8650752])])
-        let summary = ShortcutSummary.make(spaceCount: 4, hotkeys: hotkeys)
+        let summary = ShortcutSummary.make(desktops: Array(1...4), hotkeys: hotkeys)
         XCTAssertFalse(summary.canStep)   // move-left is off
         XCTAssertTrue(summary.hasUnreachableSpaces)
         XCTAssertEqual(summary.missingDesktops, [3, 4])
     }
 
     func testNothingEnabled() {
-        let summary = ShortcutSummary.make(spaceCount: 2, hotkeys: nil)
+        let summary = ShortcutSummary.make(desktops: Array(1...2), hotkeys: nil)
         XCTAssertEqual(summary.missingDesktops, [1, 2])
         XCTAssertEqual(summary.switchRowValue, "None enabled")
     }
 
     func testSingleEnabledShortcutRow() {
-        let summary = ShortcutSummary.make(spaceCount: 5, hotkeys: domain(enabled: [1]))
+        let summary = ShortcutSummary.make(desktops: Array(1...5), hotkeys: domain(enabled: [1]))
         XCTAssertEqual(summary.switchRowLabel, "Switch to Space 1")
         XCTAssertEqual(summary.switchRowValue, "⌃1")
     }

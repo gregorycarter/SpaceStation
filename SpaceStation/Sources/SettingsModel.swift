@@ -21,7 +21,7 @@ final class SettingsModel: ObservableObject {
         self.spaceTracker = spaceTracker
         self.nameManager = nameManager
         self.preferences = preferences
-        summary = ShortcutSummary.make(spaceCount: spaceTracker.spaces.count, hotkeys: SystemShortcuts.current())
+        summary = ShortcutSummary.make(desktops: spaceTracker.spaces.map(\.shortcutNumber), hotkeys: SystemShortcuts.current())
         refresh()
 
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
@@ -37,7 +37,7 @@ final class SettingsModel: ObservableObject {
 
     func refresh() {
         let hotkeys = SystemShortcuts.current()
-        summary = ShortcutSummary.make(spaceCount: spaceTracker.spaces.count, hotkeys: hotkeys)
+        summary = ShortcutSummary.make(desktops: spaceTracker.spaces.map(\.shortcutNumber), hotkeys: hotkeys)
         usedCorners = DockHotCorners.current()
         shortcutConflict = preferences.switcherShortcut.flatMap { SystemShortcuts.conflict(for: $0, in: hotkeys) }
         spaceTracker.checkAccessibilityPermission()

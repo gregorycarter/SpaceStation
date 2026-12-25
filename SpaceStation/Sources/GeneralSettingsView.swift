@@ -108,8 +108,9 @@ struct GeneralSettingsView: View {
     private var staleShortcutWarning: some View {
         SettingsWarningRow(
             title: "macOS ignored the \(SpaceListFormat.describe(Array(spaceTracker.staleShortcutDesktops).sorted())) shortcut",
-            detail: "The Dock is holding an out-of-date copy of the “Switch to Desktop” shortcuts. SpaceStation steps to those Spaces instead, which is slower. Restarting the Dock fixes it; it relaunches in a second, or turn on the option below to have SpaceStation do it for you.") {
-            Button("Restart Dock") { spaceTracker.restartDock() }
+            detail: "The Dock is holding an out-of-date copy of the “Switch to Desktop” shortcuts. SpaceStation steps to those Spaces instead, which is slower. Restarting the Dock fixes it; it relaunches by itself, usually within a couple of seconds. Or turn on the option below to have SpaceStation do it for you.") {
+            Button(spaceTracker.isRestartingDock ? "Restarting…" : "Restart Dock") { spaceTracker.restartDock() }
+                .disabled(spaceTracker.isRestartingDock)
         }
     }
 

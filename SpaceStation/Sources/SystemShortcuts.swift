@@ -122,9 +122,8 @@ enum SystemShortcuts {
     }
 
     /// Desktops with no direct shortcut, limited to the nine macOS supports.
-    static func missingDesktopShortcuts(spaceCount: Int, in hotkeys: [String: Any]?) -> [Int] {
-        guard spaceCount >= 1 else { return [] }
-        return (1...min(spaceCount, 9)).filter { switchToDesktop($0, in: hotkeys) == nil }
+    static func missingDesktopShortcuts(desktops: [Int], in hotkeys: [String: Any]?) -> [Int] {
+        desktops.filter { (1...9).contains($0) && switchToDesktop($0, in: hotkeys) == nil }
     }
 
     static func switchToDesktop(_ n: Int, in hotkeys: [String: Any]?) -> KeyBinding? {
@@ -156,13 +155,12 @@ enum SystemShortcuts {
         CGSIsSymbolicHotKeyEnabled(Int32(id))
     }
 
-    /// Desktops (1-based, up to 9) enabled in `com.apple.symbolichotkeys` whose live
+    /// Those of `desktops` (macOS's numbers) that are enabled in `com.apple.symbolichotkeys` whose live
     /// WindowServer hotkey is currently disabled.
-    static func driftedDesktopShortcuts(spaceCount: Int,
+    static func driftedDesktopShortcuts(desktops: [Int],
                                         in hotkeys: [String: Any]?,
                                         isLiveEnabled: (Int) -> Bool = Self.isLiveSymbolicHotKeyEnabled) -> [Int] {
-        guard spaceCount >= 1 else { return [] }
-        return (1...min(spaceCount, 9)).filter { n in
+        desktops.filter { n in
             switchToDesktop(n, in: hotkeys) != nil && !isLiveEnabled(ID.switchToDesktop(n))
         }
     }

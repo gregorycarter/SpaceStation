@@ -39,7 +39,9 @@ SpaceStation/
 │   ├── StatusItemController.swift   # NSStatusItem + native NSMenu (Spaces, ⌥ Rename alternates)
 │   ├── SpaceTracker.swift           # Observes Spaces, coordinates switching, forwards permission state
 │   ├── SpaceSnapshot.swift          # Shared WindowServer parser: desktops and full stepping order
+│   ├── SpaceSwitchCoordinator.swift # Runs one switch: which shortcut, what to repair when ignored, stale marks
 │   ├── SpaceSwitchExecutor.swift    # Key posting, settling and bounded corrections; injectable time/effects
+│   ├── ShortcutRecovery.swift       # Reloads shortcuts, restarts the Dock and waits for it; injectable
 │   ├── AccessibilityController.swift # Permission checks, signing history and stale-grant recovery
 │   ├── SpaceStepper.swift           # SpaceOrder, stepping plan, previous-Space history (pure)
 │   ├── SystemShortcuts.swift        # KeyBinding, symbolichotkeys + Dock hot-corner readers (pure)
@@ -215,14 +217,23 @@ widely on macOS 27; Apple has not acknowledged it.
   unlock, and display changes, `SpaceTracker` compares `com.apple.symbolichotkeys` against
   WindowServer's live table (`CGSIsSymbolicHotKeyEnabled`) and silently reloads drifted shortcuts
   via `activateSettings -u` (no Dock restart, no flicker).
-- During a switch, `SpaceTracker` confirms each direct switch (`SpaceSwitchExecutor.postAndConfirm`,
-  0.8 s). If ignored, it tries `activateSettings -u` if live-drifted; otherwise, if the opt-in
-  "Restart the Dock automatically" preference is enabled (at most once per 5 minutes while awake,
-  reset on sleep/wake), `ShortcutRecovery` restarts the Dock, waits for the new Dock PID to come up
-  and settle, clears `staleShortcutDesktops`, and automatically completes the pending switch. When
-  automatic restart is off (or in cooldown), it records the desktop in `staleShortcutDesktops` and
-  steps with the arrow shortcuts while the Dock is still alive, surfacing a "Restart Dock" button
-  in Settings → General. The same recovery also triggers if stepping itself stalls with zero movement.
+- During a switch, `SpaceSwitchCoordinator` confirms each direct switch
+  (`SpaceSwitchExecutor.postAndConfirm`, 0.8 s). If ignored, it always tries `activateSettings -u` and
+  sends the shortcut once more, because WindowServer often reports an ignored shortcut as enabled.
+  Only then, if "Restart the Dock automatically" is on (at most once per 5 minutes while awake, reset
+  on wake), does `ShortcutRecovery` restart the Dock and the coordinator retry.
+- `ShortcutRecovery` waits up to 30 s for a new Dock (macOS 27 has taken 15 s) plus 1 s to settle.
+  Requests made meanwhile join the same restart, and Spaces picked meanwhile wait for it.
+- If the shortcut is still ignored, or restarts are off or cooling down, the desktop is recorded in
+  `staleDesktops` and stepped to with the arrow shortcuts. Stepping is a fallback, not a repair step
+  (a deliberate choice: not everyone wants the arrow shortcuts used). Stale marks are dropped after
+  wake, unlock, a display change, a new Dock PID, or once an automatic restart is allowed again.
+- Each repair runs at most once per attempt, and a shortcut WindowServer reports as off is never sent.
+- Every repair is logged at `notice` or above, so it can be counted later:
+  `log show --last 7d --predicate 'subsystem == "com.gregorycarter.SpaceStation" AND category == "SpaceRecovery"'`
+
+**Several displays:** macOS numbers desktops on from one display to the next, so `SpaceInfo.shortcutNumber`
+(not `index`, the position on its own display) picks the shortcut. Arrival is checked on every display.
 
 ### 5. Fullscreen Apps
 **Issue:** Fullscreen apps create their own Spaces

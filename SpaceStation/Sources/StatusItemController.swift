@@ -129,7 +129,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let snapshot = StatusMenuSnapshot(
             items: spaceTracker.spaces.map {
                 StatusMenuSnapshot.Item(space: $0, name: nameManager.name(for: $0), icon: nameManager.icon(for: $0),
-                                        shortcut: SystemShortcuts.switchToDesktop($0.index, in: hotkeys))
+                                        shortcut: SystemShortcuts.switchToDesktop($0.shortcutNumber, in: hotkeys))
             },
             currentSpace: current, currentName: nameManager.name(for: current),
             isInFullscreenSpace: spaceTracker.isInFullscreenSpace,

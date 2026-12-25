@@ -96,4 +96,24 @@ final class SpaceParsingTests: XCTestCase {
         XCTAssertNil(snapshot.desktops?.currentIndex)
         XCTAssertNil(snapshot.order)
     }
+
+    // MARK: - Several displays
+
+    func testShortcutNumbersContinueFromOneDisplayToTheNext() throws {
+        let a = display("AAAA", current: 1, spaces: [space(1, uuid: "a1"), space(2, type: 4), space(3, uuid: "a2")])
+        let b = display("BBBB", current: 5, spaces: [space(4, uuid: "b1"), space(5, uuid: "b2")])
+        let second = try XCTUnwrap(SpaceSnapshot.parse(displays: [a, b], focusedDisplayUUID: "BBBB")?.desktops)
+        XCTAssertEqual(second.spaces.map(\.index), [1, 2])
+        XCTAssertEqual(second.spaces.map(\.shortcutNumber), [3, 4], "fullscreen Spaces don't count")
+        let first = try XCTUnwrap(SpaceSnapshot.parse(displays: [a, b], focusedDisplayUUID: "AAAA")?.desktops)
+        XCTAssertEqual(first.spaces.map(\.shortcutNumber), [1, 2])
+    }
+
+    func testVisibleDesktopsCoverEveryDisplayExceptFullscreenOnes() throws {
+        let a = display("AAAA", current: 1, spaces: [space(1, uuid: "a1"), space(2, uuid: "a2")])
+        let b = display("BBBB", current: 4, spaces: [space(3, uuid: "b1"), space(4, uuid: "b2")])
+        let c = display("CCCC", current: 6, spaces: [space(5, uuid: "c1"), space(6, type: 4)])
+        let snapshot = try XCTUnwrap(SpaceSnapshot.parse(displays: [a, b, c], focusedDisplayUUID: "AAAA"))
+        XCTAssertEqual(snapshot.visibleDesktopIDs, ["a1", "b2"])
+    }
 }

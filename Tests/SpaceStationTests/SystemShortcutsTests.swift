@@ -88,7 +88,7 @@ final class SystemShortcutsTests: XCTestCase {
             121: (1, [65535, 21, 262144]),
         ])
         // Live WindowServer reports Desktop 1 and 4 enabled, Desktop 2 and 3 disabled.
-        let drifted = SystemShortcuts.driftedDesktopShortcuts(spaceCount: 5, in: hotkeys) { id in
+        let drifted = SystemShortcuts.driftedDesktopShortcuts(desktops: Array(1...5), in: hotkeys) { id in
             id == 118 || id == 121
         }
         XCTAssertEqual(drifted, [2], "Desktop 3 is disabled in prefs and Desktop 5 is absent, so only Desktop 2 drifted")

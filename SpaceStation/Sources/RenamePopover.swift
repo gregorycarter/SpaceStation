@@ -87,7 +87,7 @@ struct RenameView: View {
 
                 VStack(alignment: .trailing, spacing: 4) {
                     SelectingTextField(text: Binding(get: { draft.name }, set: { draft.setName($0) }),
-                                       placeholder: SpaceNameRules.defaultName(index: space.index),
+                                       placeholder: SpaceNameRules.defaultName(index: space.shortcutNumber),
                                        maxLength: SpaceNameRules.maxLength,
                                        onSubmit: submit, onCancel: onCancel)
                         .frame(height: 22)

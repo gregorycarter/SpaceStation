@@ -22,6 +22,7 @@
 		30CD705140C2F3E0833A115D /* StatusItemMenuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6E1ADAA6C1F0B83E1CBBC2 /* StatusItemMenuTests.swift */; };
 		330DF5784F5AD7850D3440AF /* UpdateConcurrencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 495AF18DDB61F2989D6A533E /* UpdateConcurrencyTests.swift */; };
 		337A0E03B3454A8FC7BD488A /* SwitcherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B451F274A0BD283BBA5EF109 /* SwitcherView.swift */; };
+		369800753E76E235F6EC07F4 /* SpaceSwitchCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D456D2E85060F5B4E8C10B52 /* SpaceSwitchCoordinator.swift */; };
 		37D426812E9F1BA5F57373DD /* SystemShortcutsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC50DA270F32E9814AEF6B6 /* SystemShortcutsTests.swift */; };
 		3B3C4A29DA6C81A54F5FEE38 /* SpaceStepperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 439CDF01516C77E43C76F3F5 /* SpaceStepperTests.swift */; };
 		3B9BD72843347CB0854C7ECE /* UpdatePresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C00EAC8994045ECC9CECA70 /* UpdatePresenter.swift */; };
@@ -40,8 +41,10 @@
 		6F7074807A22B301B656EE15 /* SwitcherController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE1B73231E0FEB09DC325DF /* SwitcherController.swift */; };
 		70697D1A587C431F4B5BE088 /* RenameDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = C95221ECDF6E657EEC805384 /* RenameDraft.swift */; };
 		77F46CDE081FD19E75C52FB5 /* MenuBarFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E65B33E9F0B5DC9F88D82E0 /* MenuBarFormat.swift */; };
+		7E1FD8CCF601DFE1A98E32BC /* ShortcutRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 268E5FF07326A0737068B4C1 /* ShortcutRecovery.swift */; };
 		7FB5AB242EF8FFEF12BED21D /* SpaceIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FFCE4D9166BEF62F7532376 /* SpaceIconTests.swift */; };
 		7FBFC013C37366B50DD3533B /* SetupWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111C5133C41D4D8CBBFE50E0 /* SetupWindow.swift */; };
+		80FE067F6F9CC620FF34D47C /* ShortcutRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3D83E3D7F62CFED4EAA8FC /* ShortcutRecoveryTests.swift */; };
 		8148C0735E170A45D37DD6C0 /* SpaceStationApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F03E1B76F5A93E6D4409834 /* SpaceStationApp.swift */; };
 		841F0C47CB40646B8673079A /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C05D4469EC3F39A7512F602 /* UpdateChecker.swift */; };
 		842F1ED5CF0BD5DFBABDE8ED /* SettingsLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2620BDFD3591F136E08DFDB0 /* SettingsLogicTests.swift */; };
@@ -53,6 +56,7 @@
 		92B783D311EEDD511A9B3FBE /* MenuBarFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E65B33E9F0B5DC9F88D82E0 /* MenuBarFormat.swift */; };
 		92FE2845CFF35B426C1182F6 /* SpaceSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D3A0F1B0B1571F1B814D757 /* SpaceSnapshot.swift */; };
 		959B21B422DEDEDBCF6B8095 /* SystemSettingsLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF248B2DBAEBBC0362B7899 /* SystemSettingsLinks.swift */; };
+		A03A07A344B1A979F9CEE099 /* ShortcutRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 268E5FF07326A0737068B4C1 /* ShortcutRecovery.swift */; };
 		A1C4A0E144A01EB7D6329C5A /* CodeSigning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175450945A925AE639332BBD /* CodeSigning.swift */; };
 		A2FCFBE0F9C28F7EFF2AA329 /* SwitcherSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56D40959751104DE1F47300A /* SwitcherSettingsView.swift */; };
 		A88D18CEFCB56E7A6D4262D4 /* SpaceParsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A508B5DD8A2A268C79B708B /* SpaceParsingTests.swift */; };
@@ -76,6 +80,7 @@
 		DD749910BB9E055DFEAF1327 /* RenamePopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60E7C2BD49106D6D8C01085A /* RenamePopover.swift */; };
 		DD7BA15B082E3F8C40FC64A2 /* SpaceSwitchExecutorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A48E21DF823C34AE365955 /* SpaceSwitchExecutorTests.swift */; };
 		E1B555E5674738B98ABAFA30 /* SpaceNameRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F356FE796E0646E9E8AB97E6 /* SpaceNameRulesTests.swift */; };
+		E475118BC997F08AA03B893D /* SpaceSwitchCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D456D2E85060F5B4E8C10B52 /* SpaceSwitchCoordinator.swift */; };
 		E48B2444C02D3F8F65E9041B /* HotCorner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 067A0142533E62D423C1F86D /* HotCorner.swift */; };
 		E5C962BB8479F1D50B4975AE /* SpaceIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20F4C93E36308B4444C858C9 /* SpaceIcon.swift */; };
 		E6AFEC6220EFA0BE9CEC910B /* SpaceIconImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F3D6D6FE01364223980D1E5 /* SpaceIconImage.swift */; };
@@ -85,10 +90,12 @@
 		EB33641CC11BAD63C4859138 /* CodeSigning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175450945A925AE639332BBD /* CodeSigning.swift */; };
 		F057B2BA50E4BD28A95DD3BF /* HotCorner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 067A0142533E62D423C1F86D /* HotCorner.swift */; };
 		F0C777C799C9CBEE537B4398 /* SpaceNameRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50E19D91208E739A01329379 /* SpaceNameRules.swift */; };
+		FA3D9DF0246D4A72CD384EBF /* SpaceSwitchCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CA37D8A205FEDE4BB15074A /* SpaceSwitchCoordinatorTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		067A0142533E62D423C1F86D /* HotCorner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotCorner.swift; sourceTree = "<group>"; };
+		0A3D83E3D7F62CFED4EAA8FC /* ShortcutRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecoveryTests.swift; sourceTree = "<group>"; };
 		0FE4B1AE1295FF676FF4C405 /* AppPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferencesTests.swift; sourceTree = "<group>"; };
 		111C5133C41D4D8CBBFE50E0 /* SetupWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupWindow.swift; sourceTree = "<group>"; };
 		175450945A925AE639332BBD /* CodeSigning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeSigning.swift; sourceTree = "<group>"; };
@@ -97,6 +104,7 @@
 		20F4C93E36308B4444C858C9 /* SpaceIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceIcon.swift; sourceTree = "<group>"; };
 		22F71B9789DC4DC3A1A6C80D /* AccessibilityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityController.swift; sourceTree = "<group>"; };
 		2620BDFD3591F136E08DFDB0 /* SettingsLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLogicTests.swift; sourceTree = "<group>"; };
+		268E5FF07326A0737068B4C1 /* ShortcutRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecovery.swift; sourceTree = "<group>"; };
 		27DE39DE15952A4169622117 /* UpdateCheckerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckerTests.swift; sourceTree = "<group>"; };
 		29A48E21DF823C34AE365955 /* SpaceSwitchExecutorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceSwitchExecutorTests.swift; sourceTree = "<group>"; };
 		2D3A0F1B0B1571F1B814D757 /* SpaceSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceSnapshot.swift; sourceTree = "<group>"; };
@@ -129,6 +137,7 @@
 		84241F3C489D605A4488A972 /* SettingsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsComponents.swift; sourceTree = "<group>"; };
 		8494B5BB17EB29A9733ADA89 /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
 		8A508B5DD8A2A268C79B708B /* SpaceParsingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceParsingTests.swift; sourceTree = "<group>"; };
+		8CA37D8A205FEDE4BB15074A /* SpaceSwitchCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceSwitchCoordinatorTests.swift; sourceTree = "<group>"; };
 		8F5D5BE57DB007B1EC63273F /* SpaceStation.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpaceStation.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		996812236321D1D612334824 /* SettingsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsModel.swift; sourceTree = "<group>"; };
 		9EF59BDFACABB84D02308038 /* SystemShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemShortcuts.swift; sourceTree = "<group>"; };
@@ -141,6 +150,7 @@
 		C95221ECDF6E657EEC805384 /* RenameDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenameDraft.swift; sourceTree = "<group>"; };
 		CC21ECCEB00406EEB12A1907 /* CodeSigningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeSigningTests.swift; sourceTree = "<group>"; };
 		D3125E0C14DC502DDD5148F9 /* SwitcherLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitcherLayoutTests.swift; sourceTree = "<group>"; };
+		D456D2E85060F5B4E8C10B52 /* SpaceSwitchCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceSwitchCoordinator.swift; sourceTree = "<group>"; };
 		D72F874FDBD2AEA4EF84FE6C /* SpaceStationTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpaceStationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D75349D15412B5C5E40B1A88 /* SpaceTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceTracker.swift; sourceTree = "<group>"; };
 		E27CF194E4C2BCA64554DD7C /* SpaceNameManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceNameManager.swift; sourceTree = "<group>"; };
@@ -177,11 +187,13 @@
 				4D2531D4116D2A49DDC1B5BF /* DesktopShortcutTests.swift */,
 				813356BD5D76961C078C432F /* HotCornerTests.swift */,
 				2620BDFD3591F136E08DFDB0 /* SettingsLogicTests.swift */,
+				0A3D83E3D7F62CFED4EAA8FC /* ShortcutRecoveryTests.swift */,
 				4FFCE4D9166BEF62F7532376 /* SpaceIconTests.swift */,
 				B039E90847D2400FB43C42C2 /* SpaceNameManagerTests.swift */,
 				F356FE796E0646E9E8AB97E6 /* SpaceNameRulesTests.swift */,
 				8A508B5DD8A2A268C79B708B /* SpaceParsingTests.swift */,
 				439CDF01516C77E43C76F3F5 /* SpaceStepperTests.swift */,
+				8CA37D8A205FEDE4BB15074A /* SpaceSwitchCoordinatorTests.swift */,
 				29A48E21DF823C34AE365955 /* SpaceSwitchExecutorTests.swift */,
 				6B6E1ADAA6C1F0B83E1CBBC2 /* StatusItemMenuTests.swift */,
 				D3125E0C14DC502DDD5148F9 /* SwitcherLayoutTests.swift */,
@@ -214,6 +226,7 @@
 				996812236321D1D612334824 /* SettingsModel.swift */,
 				8494B5BB17EB29A9733ADA89 /* SettingsWindow.swift */,
 				111C5133C41D4D8CBBFE50E0 /* SetupWindow.swift */,
+				268E5FF07326A0737068B4C1 /* ShortcutRecovery.swift */,
 				20F4C93E36308B4444C858C9 /* SpaceIcon.swift */,
 				3F3D6D6FE01364223980D1E5 /* SpaceIconImage.swift */,
 				E27CF194E4C2BCA64554DD7C /* SpaceNameManager.swift */,
@@ -222,6 +235,7 @@
 				4EB22F89E5B04A810B35801E /* SpacesSettingsView.swift */,
 				6F03E1B76F5A93E6D4409834 /* SpaceStationApp.swift */,
 				C15667B16A76A1270BA4F4BE /* SpaceStepper.swift */,
+				D456D2E85060F5B4E8C10B52 /* SpaceSwitchCoordinator.swift */,
 				63CE1F01819D74091200F0FF /* SpaceSwitchExecutor.swift */,
 				D75349D15412B5C5E40B1A88 /* SpaceTracker.swift */,
 				5A27C2007AD582CCA96A5024 /* StatusItemBadge.swift */,
@@ -377,6 +391,7 @@
 				AEEA9C238F5C94851CAB2F4E /* SettingsModel.swift in Sources */,
 				43F58A00C12F798B124C1D1F /* SettingsWindow.swift in Sources */,
 				7FBFC013C37366B50DD3533B /* SetupWindow.swift in Sources */,
+				A03A07A344B1A979F9CEE099 /* ShortcutRecovery.swift in Sources */,
 				D7E6BFA3088EFA8C3A664AF1 /* SpaceIcon.swift in Sources */,
 				E9941B91AD7BA5A2A0AF371C /* SpaceIconImage.swift in Sources */,
 				DB7CD01B14FC22D17BE4BC9E /* SpaceNameManager.swift in Sources */,
@@ -384,6 +399,7 @@
 				92FE2845CFF35B426C1182F6 /* SpaceSnapshot.swift in Sources */,
 				8148C0735E170A45D37DD6C0 /* SpaceStationApp.swift in Sources */,
 				0CF57B37BA0FC007595D0DCE /* SpaceStepper.swift in Sources */,
+				369800753E76E235F6EC07F4 /* SpaceSwitchCoordinator.swift in Sources */,
 				BE654059345D78F9BA48112E /* SpaceSwitchExecutor.swift in Sources */,
 				4C88780C91B8B6D411D368AD /* SpaceTracker.swift in Sources */,
 				4E73CEB6617775C68EEA6ED6 /* SpacesSettingsView.swift in Sources */,
@@ -418,6 +434,8 @@
 				280F3E94A4566C157421AE09 /* RenameDraft.swift in Sources */,
 				48F047ACE478FA6D2C93B89C /* SettingsLogic.swift in Sources */,
 				842F1ED5CF0BD5DFBABDE8ED /* SettingsLogicTests.swift in Sources */,
+				7E1FD8CCF601DFE1A98E32BC /* ShortcutRecovery.swift in Sources */,
+				80FE067F6F9CC620FF34D47C /* ShortcutRecoveryTests.swift in Sources */,
 				E5C962BB8479F1D50B4975AE /* SpaceIcon.swift in Sources */,
 				E6AFEC6220EFA0BE9CEC910B /* SpaceIconImage.swift in Sources */,
 				7FB5AB242EF8FFEF12BED21D /* SpaceIconTests.swift in Sources */,
@@ -429,6 +447,8 @@
 				8BD6D2DB0D80FDF0330467D9 /* SpaceSnapshot.swift in Sources */,
 				909E51F9ED4E7A596F3BB730 /* SpaceStepper.swift in Sources */,
 				3B3C4A29DA6C81A54F5FEE38 /* SpaceStepperTests.swift in Sources */,
+				E475118BC997F08AA03B893D /* SpaceSwitchCoordinator.swift in Sources */,
+				FA3D9DF0246D4A72CD384EBF /* SpaceSwitchCoordinatorTests.swift in Sources */,
 				B38B1DC9BCEF5EE142BA2908 /* SpaceSwitchExecutor.swift in Sources */,
 				DD7BA15B082E3F8C40FC64A2 /* SpaceSwitchExecutorTests.swift in Sources */,
 				C07DD84D5E5FF4EA5682CEA3 /* SpaceTracker.swift in Sources */,
@@ -484,7 +504,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -505,7 +525,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.0.6;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -620,7 +640,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -635,7 +655,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.0.6;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

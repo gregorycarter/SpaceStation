@@ -28,6 +28,8 @@ class SpaceTracker: ObservableObject {
     /// that macOS did not act on when it was sent, which means the Dock's copy of the shortcuts is
     /// stale. Switching to these steps with the arrow shortcuts instead until the Dock is restarted.
     @Published private(set) var staleShortcutDesktops: Set<Int> = []
+    /// True while the Dock is being restarted; switches picked meanwhile wait for it.
+    @Published private(set) var isRestartingDock = false
 
     /// The current desktop Space (never empty; falls back to a placeholder).
     var currentSpace: SpaceInfo {
@@ -45,6 +47,18 @@ class SpaceTracker: ObservableObject {
     private let accessibility: AccessibilityController
     private let switchExecutor: SpaceSwitchExecutor
     private let recovery: ShortcutRecovery
+    private lazy var coordinator = SpaceSwitchCoordinator(
+        environment: .init(
+            hotkeys: { SystemShortcuts.current() },
+            isLiveEnabled: { SystemShortcuts.isLiveSymbolicHotKeyEnabled($0) },
+            refresh: { [weak self] in self?.updateCurrentSpace() },
+            isCurrent: { [weak self] in self?.visibleDesktopIDs.contains($0.id) ?? false },
+            order: { [weak self] in self?.spaceOrder },
+            allowsDockRestart: { [weak self] in self?.allowAutomaticDockRestart() ?? false }),
+        executor: switchExecutor, recovery: recovery)
+    /// The desktop showing on each display.
+    private var visibleDesktopIDs: Set<String> = []
+    private var screenFrames = NSScreen.screens.map(\.frame)
     private var subscriptions = Set<AnyCancellable>()
 
     init(recovery: ShortcutRecovery? = nil) {
@@ -61,6 +75,18 @@ class SpaceTracker: ObservableObject {
             .sink { [weak self] hint in
                 guard let self, self.accessibilityHint != hint else { return }
                 self.accessibilityHint = hint
+            }
+            .store(in: &subscriptions)
+        coordinator.$staleDesktops
+            .sink { [weak self] stale in
+                guard let self, self.staleShortcutDesktops != stale else { return }
+                self.staleShortcutDesktops = stale
+            }
+            .store(in: &subscriptions)
+        self.recovery.$isRestartingDock
+            .sink { [weak self] restarting in
+                guard let self, self.isRestartingDock != restarting else { return }
+                self.isRestartingDock = restarting
             }
             .store(in: &subscriptions)
         checkAccessibilityPermission()
@@ -99,7 +125,7 @@ class SpaceTracker: ObservableObject {
         // keys 118-126 (Desktop 1-9). macOS only offers (and enables) them for
         // desktops that exist, so a Mac with 7 desktops can have 6 of 7 enabled.
         let hotkeys = SystemShortcuts.current()
-        let missing = SystemShortcuts.missingDesktopShortcuts(spaceCount: spaces.count, in: hotkeys)
+        let missing = SystemShortcuts.missingDesktopShortcuts(desktops: spaces.map(\.shortcutNumber), in: hotkeys)
         let allEnabled = missing.isEmpty
         let changed = missingShortcuts != missing || hasKeyboardShortcutsEnabled != allEnabled
         if missingShortcuts != missing { missingShortcuts = missing }
@@ -145,7 +171,7 @@ class SpaceTracker: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in self?.handleSystemWake(resetCooldown: false) }
+            Task { @MainActor in self?.handleScreenParametersChange() }
         })
 
         logger.debug("Space and wake observers registered")
@@ -153,37 +179,36 @@ class SpaceTracker: ObservableObject {
 
     private func handleSystemWake(resetCooldown: Bool) {
         if resetCooldown { recovery.resetCooldown() }
+        coordinator.forgetStaleShortcuts()
+        recheckSpacesAndShortcuts()
+    }
+
+    /// Also sent when only the Dock or menu bar moved, which says nothing about the shortcuts.
+    private func handleScreenParametersChange() {
+        let frames = NSScreen.screens.map(\.frame)
+        if frames != screenFrames {
+            screenFrames = frames
+            coordinator.forgetStaleShortcuts()
+        }
+        recheckSpacesAndShortcuts()
+    }
+
+    private func recheckSpacesAndShortcuts() {
         updateCurrentSpace()
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         scheduleProactiveShortcutHealthCheck(delay: 1.2)
     }
 
-    /// After wake, unlock, launch or display changes, checks whether WindowServer's live
-    /// SymbolicHotKey table has drifted from `com.apple.symbolichotkeys` and silently reloads
-    /// it via `activateSettings -u` (no Dock restart, no flicker).
+    /// Shortly after wake, unlock, launch or display changes, repairs shortcuts WindowServer dropped.
     private func scheduleProactiveShortcutHealthCheck(delay: TimeInterval) {
         wakeRecoveryTask?.cancel()
         wakeRecoveryTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             guard let self, !Task.isCancelled else { return }
-            await self.healDriftedShortcutsIfNeeded()
+            self.updateCurrentSpace()
+            await self.coordinator.reloadDriftedShortcuts(desktops: self.spaces.map(\.shortcutNumber))
+            self.checkKeyboardShortcuts()
         }
-    }
-
-    private func healDriftedShortcutsIfNeeded() async {
-        updateCurrentSpace()
-        let hotkeys = SystemShortcuts.current()
-        let driftedDesktops = SystemShortcuts.driftedDesktopShortcuts(spaceCount: spaces.count, in: hotkeys)
-        let moveDrifted = SystemShortcuts.hasDriftedMoveShortcuts(in: hotkeys)
-        guard !driftedDesktops.isEmpty || moveDrifted else { return }
-
-        logger.warning("WindowServer dropped shortcuts (desktops=\(driftedDesktops, privacy: .public), move=\(moveDrifted, privacy: .public)); reloading via activateSettings")
-        let reloaded = await recovery.reloadSymbolicHotKeys()
-        guard reloaded, !Task.isCancelled else { return }
-        // Clear any stale flags for desktops whose live shortcut is enabled again.
-        let healed = staleShortcutDesktops.filter { SystemShortcuts.isLiveSymbolicHotKeyEnabled(SystemShortcuts.ID.switchToDesktop($0)) }
-        if !healed.isEmpty { staleShortcutDesktops.subtract(healed) }
-        checkKeyboardShortcuts()
     }
 
     private func updateCurrentSpace() {
@@ -236,6 +261,7 @@ class SpaceTracker: ObservableObject {
         if !isTrackingAvailable { isTrackingAvailable = true }
         let snapshot = SpaceSnapshot.parse(displays: displays, focusedDisplayUUID: Self.focusedDisplayUUID())
         if spaceOrder != snapshot?.order { spaceOrder = snapshot?.order }
+        visibleDesktopIDs = snapshot?.visibleDesktopIDs ?? []
 
         guard let desktops = snapshot?.desktops else {
             logger.debug("No spaces found, returning defaults")
@@ -273,7 +299,7 @@ class SpaceTracker: ObservableObject {
     @discardableResult
     func switchTo(_ space: SpaceInfo) -> SwitchOutcome {
         guard space.id != SpaceInfo.placeholder.id else { return .unavailable }
-        if !isInFullscreenSpace && space.index == currentSpaceIndex { return .alreadyCurrent }
+        if visibleDesktopIDs.contains(space.id) { return .alreadyCurrent }
 
         // Re-check permission before attempting
         checkAccessibilityPermission()
@@ -283,151 +309,26 @@ class SpaceTracker: ObservableObject {
             return .needsAccessibility
         }
 
-        let hotkeys = SystemShortcuts.current()
-        let hasDirect = !staleShortcutDesktops.contains(space.index) && SystemShortcuts.switchToDesktop(space.index, in: hotkeys) != nil
-        let canStep = spaceOrder.flatMap { SpaceStepper.plan(order: $0, to: space.id) } != nil
-            && SystemShortcuts.moveLeftASpace(in: hotkeys) != nil
-            && SystemShortcuts.moveRightASpace(in: hotkeys) != nil
-        guard hasDirect || canStep else {
+        guard coordinator.canReach(space) else {
             logger.warning("Space \(space.index) has no shortcut and can't be stepped to")
             checkKeyboardShortcuts()
             return .unavailable
         }
 
-        // Cancel any previous in-flight switch so rapid picks don't race or falsely mark spaces stale.
+        // Only the latest pick counts, so rapid picks don't race or falsely mark shortcuts stale.
         activeSwitchTask?.cancel()
         switchExecutor.cancel()
-        activeSwitchTask = Task { @MainActor [weak self] in
-            await self?.performSwitch(to: space, allowDockRestart: true)
-        }
+        activeSwitchTask = Task { @MainActor [coordinator] in await coordinator.perform(space) }
         return .started
     }
 
-    private func performSwitch(to space: SpaceInfo, allowDockRestart: Bool) async {
-        guard !Task.isCancelled else { return }
-        let hotkeys = SystemShortcuts.current()
-        var useDirectShortcut = !staleShortcutDesktops.contains(space.index)
-        #if DEBUG
-        // Test hook (Debug builds only): force the arrow-key stepping path.
-        if ProcessInfo.processInfo.environment["SPACESTATION_DEBUG_FORCE_STEP"] != nil { useDirectShortcut = false }
-        #endif
-
-        if useDirectShortcut, let direct = SystemShortcuts.switchToDesktop(space.index, in: hotkeys) {
-            logger.info("Switching to space \(space.index) with its shortcut")
-            let arrived = await switchExecutor.postAndConfirm(
-                direct,
-                isDestination: { [self] in !isInFullscreenSpace && currentSpaceIndex == space.index },
-                refresh: { [self] in updateCurrentSpace() })
-            guard !Task.isCancelled else { return }
-            if arrived {
-                if staleShortcutDesktops.remove(space.index) != nil {
-                    logger.info("Shortcut for space \(space.index) works again")
-                }
-                return
-            }
-
-            // First try a flicker-free WindowServer reload if the live hotkey table drifted.
-            let hotkeyID = SystemShortcuts.ID.switchToDesktop(space.index)
-            if !SystemShortcuts.isLiveSymbolicHotKeyEnabled(hotkeyID), await recovery.reloadSymbolicHotKeys() {
-                guard !Task.isCancelled else { return }
-                let retried = await switchExecutor.postAndConfirm(
-                    direct,
-                    timeout: 0.5,
-                    isDestination: { [self] in !isInFullscreenSpace && currentSpaceIndex == space.index },
-                    refresh: { [self] in updateCurrentSpace() })
-                guard !Task.isCancelled else { return }
-                if retried {
-                    staleShortcutDesktops.remove(space.index)
-                    return
-                }
-            }
-
-            logger.warning("Shortcut for space \(space.index) was ignored; the Dock's shortcuts look stale")
-
-            // If automatic Dock restart is on, restart Dock, wait for it to finish relaunching,
-            // clear the stale set, and complete the user's switch instead of stepping into a dead Dock.
-            if allowDockRestart, await recovery.restartDockAutomaticallyIfAllowed(enabled: allowAutomaticDockRestart()) {
-                guard !Task.isCancelled else { return }
-                if !staleShortcutDesktops.isEmpty { staleShortcutDesktops = [] }
-                updateCurrentSpace()
-                if !isInFullscreenSpace && currentSpaceIndex == space.index { return }
-                await performSwitch(to: space, allowDockRestart: false)
-                return
-            }
-
-            // Otherwise record the stale desktop for Settings and step while Dock is still alive.
-            staleShortcutDesktops.insert(space.index)
-            await performStep(to: space, hotkeys: SystemShortcuts.current(), allowDockRestart: false)
-            return
-        }
-
-        await performStep(to: space, hotkeys: hotkeys, allowDockRestart: allowDockRestart)
-    }
-
-    /// Steps to `space` with the "Move left/right a space" shortcuts, and recovers if Dock
-    /// ignores even the arrow shortcuts (e.g. after sleep/wake).
-    private func performStep(to space: SpaceInfo, hotkeys: [String: Any]?, allowDockRestart: Bool) async {
-        guard !Task.isCancelled else { return }
-        guard let order = spaceOrder, let plan = SpaceStepper.plan(order: order, to: space.id) else {
-            logger.warning("Space \(space.index) has no shortcut and can't be stepped to")
-            checkKeyboardShortcuts()
-            return
-        }
-        // Both directions are needed: the first plan may need a correction the other way.
-        guard let left = SystemShortcuts.moveLeftASpace(in: hotkeys),
-              let right = SystemShortcuts.moveRightASpace(in: hotkeys) else {
-            logger.warning("Space \(space.index) has no shortcut and the Move a space shortcuts are off")
-            return
-        }
-
-        logger.info("Stepping \(plan.steps) to space \(space.index)")
-        guard let task = switchExecutor.start(
-            to: space.id, firstPlan: plan, moveLeft: left, moveRight: right,
-            currentOrder: { [self] in spaceOrder },
-            refresh: { [self] in updateCurrentSpace() }
-        ) else { return }
-
-        let outcome = await task.value
-        guard !Task.isCancelled, outcome == .stalled else { return }
-
-        // Even Move left/right a space didn't move the Space: try reloading shortcuts or restarting Dock.
-        if SystemShortcuts.hasDriftedMoveShortcuts(in: hotkeys), await recovery.reloadSymbolicHotKeys() {
-            guard !Task.isCancelled else { return }
-            updateCurrentSpace()
-            if !isInFullscreenSpace && currentSpaceIndex == space.index { return }
-            await performStep(to: space, hotkeys: SystemShortcuts.current(), allowDockRestart: false)
-            return
-        }
-
-        if allowDockRestart, await recovery.restartDockAutomaticallyIfAllowed(enabled: allowAutomaticDockRestart()) {
-            guard !Task.isCancelled else { return }
-            if !staleShortcutDesktops.isEmpty { staleShortcutDesktops = [] }
-            updateCurrentSpace()
-            if !isInFullscreenSpace && currentSpaceIndex == space.index { return }
-            await performSwitch(to: space, allowDockRestart: false)
-            return
-        }
-
-        if SystemShortcuts.switchToDesktop(space.index, in: hotkeys) != nil {
-            staleShortcutDesktops.insert(space.index)
-        }
-    }
-
-    // MARK: - Repairing stale shortcuts
-
     /// Restarts the Dock, which reloads the "Switch to Desktop N" shortcuts. It relaunches by
-    /// itself within a second and needs no permission.
+    /// itself and needs no permission. Asking again while it restarts does nothing.
     func restartDock() {
+        guard !isRestartingDock else { return }
         activeSwitchTask?.cancel()
         switchExecutor.cancel()
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            let restarted = await self.recovery.restartDockAndWait()
-            if restarted {
-                if !self.staleShortcutDesktops.isEmpty { self.staleShortcutDesktops = [] }
-                self.updateCurrentSpace()
-            }
-        }
+        Task { @MainActor [coordinator] in await coordinator.restartDock() }
     }
 }
 

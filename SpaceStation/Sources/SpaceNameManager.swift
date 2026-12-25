@@ -99,7 +99,7 @@ class SpaceNameManager: ObservableObject {
     }
 
     private func defaultName(for space: SpaceInfo) -> String {
-        SpaceNameRules.defaultName(index: space.index)
+        SpaceNameRules.defaultName(index: space.shortcutNumber)   // as in Mission Control
     }
 
     // MARK: - Persistence

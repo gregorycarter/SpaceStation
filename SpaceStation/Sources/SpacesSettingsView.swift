@@ -97,7 +97,7 @@ private struct SpaceNameField: View {
         TextField("Name", text: Binding(
             get: { draft },
             set: { draft = SpaceNameRules.limitInput($0) }
-        ), prompt: Text(SpaceNameRules.defaultName(index: space.index)))
+        ), prompt: Text(SpaceNameRules.defaultName(index: space.shortcutNumber)))
         .labelsHidden()
         .textFieldStyle(.plain)
         .focused($isFocused)
