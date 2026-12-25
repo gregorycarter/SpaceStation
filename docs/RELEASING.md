@@ -54,6 +54,11 @@
    gh release create v1.0.0 dist/SpaceStation-1.0.0.dmg dist/SpaceStation-1.0.0.dmg.sha256 \
      --title "SpaceStation 1.0.0" --notes "..."
    ```
+6. Update `version` and `sha256` in `Casks/spacestation.rb` in the
+   [homebrew-tap](https://github.com/gregorycarter/homebrew-tap) repository, and push.
+
+Keep the Mac unlocked while the script runs: `notarytool` can't read its saved credentials while the
+screen is locked.
 
 ## The unsigned route
 

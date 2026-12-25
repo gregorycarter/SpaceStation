@@ -75,7 +75,13 @@ If you only want a number or a coloured badge for the current Space, one of the 
 Download the latest `.dmg` from the [Releases](../../releases) page, drag
 SpaceStation to Applications and launch it. It runs in the menu bar only (no Dock icon).
 
-Releases are signed and notarized by Apple, so SpaceStation opens normally, and from 1.0.5 onwards the
+Or install it with [Homebrew](https://brew.sh):
+
+```bash
+brew install --cask gregorycarter/tap/spacestation
+```
+
+Releases are signed with a Developer ID certificate (Gregory Carter, `M78YM9M3YN`) and notarized by Apple, so SpaceStation opens normally, and from 1.0.5 onwards the
 Accessibility permission carries over between updates. If you are updating from 1.0.4 or earlier, you may need
 to allow Accessibility one last time. Each release also lists a SHA-256 checksum for the `.dmg`.
 
